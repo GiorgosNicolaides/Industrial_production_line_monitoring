@@ -1,0 +1,348 @@
+# ---------------------------------------------------------------------------
+# EE6161 – Advanced Programming
+# Assignment 1: Industrial Production Line Monitoring
+# Student ID: 20033328
+# Author: George Nicolaides
+# File: 20033328.txt
+# Date: October 2025
+# ---------------------------------------------------------------------------
+
+=============================================================================
+Project Description
+=============================================================================
+This project implements an industrial data analysis tool in C++ using
+static arrays and modular function design. It simulates production line
+measurement processing via four menu-driven functions (MF1 - MF4) built
+on eleven working functions (WF1 - WF11).
+
+The program was developed and compiled in Qt Creator.
+
+The specification for each working and menu function is listed below
+
+-----------------------------------------------------------------------------
+
+=============================================================================
+SECTION 1: WORKING FUNCTIONS (WF1 - WF11)
+=============================================================================
+WF1 – Fill From Keyboard
+
+SPECIFICATION:
+    - Input: `double arr[]`, `int capacity (>0)`
+    - Output: `int` (number of used elements written)
+    - Behavior: Reads non‑negative doubles from keyboard until a negative is entered or array is full. Marks all remaining positions `-1.0` (unused). No printing.
+
+PSEUDOCODE:
+
+```
+used ← 0
+for i in 0..capacity-1: arr[i] ← -1.0
+while used < capacity:
+    read x
+    if x < 0: break
+    arr[used] ← x
+    used ← used + 1
+return used
+```
+
+WF2 – Fill With Random
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`, `toFill`, `minVal`, `maxVal`, `seed` (≥0 seeds RNG; <0 preserves current RNG state)
+    - Output: `int` (elements written = `min(toFill, capacity)`)
+    - Behavior: Writes `toFill` uniform doubles in `[minVal, maxVal]` into the front of the array. If `minVal > maxVal`, swap. No I/O.
+
+PSEUDOCODE:
+
+```
+if seed ≥ 0: srand(seed)
+if capacity ≤ 0 or toFill ≤ 0: return 0
+if minVal > maxVal: swap(minVal,maxVal)
+n ← min(toFill, capacity)
+for i in 0..n-1:
+    r ← (rand()+0.5)/(RAND_MAX+1)
+    arr[i] ← minVal + r*(maxVal-minVal)
+return n
+```
+
+WF3 – Clear Array
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: `int` (elements set)
+    - Behavior: Sets every element to `-1.0` (unused). No I/O.
+
+PSEUDOCODE:
+
+```
+if capacity ≤ 0: return 0
+for i in 0..capacity-1: arr[i] ← -1.0
+return capacity
+```
+
+WF4 – Count Used
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: `int` (count of values ≥ 0.0)
+    - Behavior: Scan from index 0; stop at first `-1.0`. No I/O.
+
+PSEUDOCODE:
+
+```
+used ← 0
+for i in 0..capacity-1:
+    if arr[i] < 0.0: break
+    used ← used + 1
+return used
+```
+
+WF5 – Find Min
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: `double` (minimum of used elements) or `-1.0` if none
+    - Behavior: Consider values ≥ 0.0; stop at first `-1.0`. No I/O.
+
+PSEUDOCODE:
+
+```
+if capacity ≤ 0: return -1.0
+i ← 0; while i<capacity and arr[i]<0.0: i++
+if i==capacity or arr[i]<0.0: return -1.0
+minVal ← arr[i]; i++
+while i<capacity and arr[i]≥0.0:
+    if arr[i] < minVal: minVal ← arr[i]
+    i++
+return minVal
+```
+
+## WF6 – Find Max
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: `double` (maximum of used elements) or `-1.0` if none
+    - Behavior: Consider values ≥ 0.0; stop at first `-1.0`. No I/O.
+
+PSEUDOCODE:
+
+```
+if capacity ≤ 0: return -1.0
+i ← 0; while i<capacity and arr[i]<0.0: i++
+if i==capacity or arr[i]<0.0: return -1.0
+maxVal ← arr[i]; i++
+while i<capacity and arr[i]≥0.0:
+    if arr[i] > maxVal: maxVal ← arr[i]
+    i++
+return maxVal
+```
+
+WF7 – Print Used
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: prints `{v1, v2, …, vN}` (used values only). No trailing newline.
+    - Behavior: Determine used prefix (≥ 0.0) and print with separator `", "`.
+
+PSEUDOCODE:
+
+```
+used ← countUsed(arr,capacity)
+print "{"
+for i in 0..used-1:
+    print arr[i]
+    if i < used-1: print ", "
+print "}"
+```
+
+## WF8 – Print All
+
+SPECIFICATION:
+    - Input: `arr[]`, `capacity`
+    - Output: prints full array `{v1, …, vCapacity}` (no trailing newline).
+    - Behavior: Prints both used and unused (`-1.0`) elements.
+
+PSEUDOCODE:
+
+```
+if capacity ≤ 0: print "{}"; return
+print "{"
+for i in 0..capacity-1:
+    print arr[i]
+    if i < capacity-1: print ", "
+print "}"
+```
+
+WF9 – Compare Used
+
+SPECIFICATION:
+    - Input: `arr1[]`, `capacity1`, `arr2[]`, `capacity2`
+    - Output: `int` (−1 if used1<used2, 0 if equal, +1 if used1>used2)
+    - Behavior: Compare counts of used elements (stop at first `-1.0`).
+
+PSEUDOCODE:
+
+```
+u1 ← countUsed(arr1,capacity1)
+u2 ← countUsed(arr2,capacity2)
+if u1 < u2: return −1
+if u1 > u2: return +1
+return 0
+```
+
+## WF10 – Check Limits (±x%)
+
+SPECIFICATION:
+    - Input: `arr1[]` (current), `capacity1`; `arr2[]` (expected), `capacity2`; `percent` (x ≥ 0)
+    - Output: `int` — number of elements in `arr1` outside the ±x% band around `arr2`; returns −1 if used counts differ.
+    - Behavior: Used counts must match; for each i in used prefix, compute `low=a2[i]*(1−x/100)`, `high=a2[i]*(1+x/100)`, count values outside.
+
+PSEUDOCODE:
+
+```
+u1 ← countUsed(arr1); u2 ← countUsed(arr2)
+if u1 ≠ u2: return −1
+tol ← |percent|/100
+eps ← 1e−12
+outside ← 0
+for i in 0..u1-1:
+    low  ← arr2[i]*(1−tol)
+    high ← arr2[i]*(1+tol)
+    if (arr1[i]+eps) < low or (arr1[i]−eps) > high: outside++
+return outside
+```
+
+## WF11 – Variance Between Arrays
+
+SPECIFICATION:
+    - Input: `arr1[]` (current), `capacity1`; `arr2[]` (expected), `capacity2`
+    - Output: `double` — `v = (1/N) * Σ (arr1[i] − arr2[i])²` over used prefix; `−1.0` if used counts differ or `N==0`.
+    - Behavior: Requires equal, non‑zero used lengths; no I/O; no mutation.
+
+PSEUDOCODE:
+
+```
+u1 ← countUsed(arr1); u2 ← countUsed(arr2)
+if u1 ≠ u2 or u1 == 0: return −1.0
+sum ← 0.0
+for i in 0..u1-1:
+    d ← arr1[i] − arr2[i]
+    sum ← sum + d*d
+return sum/u1
+```
+
+
+-----------------------------------------------------------------------------
+
+=============================================================================
+SECTION 2: MENU FUNCTIONS (MF! - MF4)
+=============================================================================
+MF1 - Random-fill and Report
+
+SPECIFICATION:
+    - Creates an array of capacity of 10
+    - Clears the array to -1.0 using WF3
+    - Fills the first seven elements wth random values in [0,10] using WF2
+    - Prints: "Used Array = {...}" - "All Array = {...}"
+              - "Values Range from A to B" using WF5 WF6 WF7 WF8
+    -Starts and ends with two newline characters
+
+
+PSEUDOCODE:
+    1. clearArray(a,10)
+    2. seed ← time(NULL)
+    3. fillWithRandom(a,10,7,0,10,seed)
+    4. print two newlines
+    5. printUsed(a); printAll(a)
+    6. min ← findMin(a,10); max ← findMax(a,10)
+    7. print "Values range from min to max"
+    8. print two newlines
+
+
+MF2 - Random Expected vs Current
+
+SPECIFICATION:
+    - Creates two arrays of capacity 100 (expected/current).
+    - Fills 50 elements in [10,20] using WF2 with seeds 7 and 15.
+    - Uses WF10 to check how many current values are within ±30% of expected.
+    - Prints: "X values are within 30% of expected values and remaining Y values
+                are outside this range." - "Expected values range from Emin to
+                Emax and current values range from Cmin to Cmax" - "Current values
+                have variance v" where X,Y,Emin,Emax,Cmin,Cmax,v are computed
+                via WF10, WF5, WF6, WF11.
+    - Starts and ends with two newline characters.
+
+
+PSEUDOCODE:
+    1. clearArray(expected,100); clearArray(current,100)
+    2. fillWithRandom(expected,100,50,10,20,7)
+    3. fillWithRandom(current,100,50,10,20,15)
+    4. outside ← checkLimits(current,expected,30%)
+    5. within ← countUsed(expected)-outside
+    6. print within/outside message
+    7. print range using findMin/findMax
+    8. print variance using varianceBetween
+    9. print two newlines
+
+
+MF3 – Keyboard Input and Comparison
+
+SPECIFICATION:
+    - Creates two arrays (capacity 100).
+    - Reads expected and current values from keyboard using WF1.
+    - Compares used elements count using WF9.
+    - If counts differ:
+        print "Expected values has more elements" or "Current values has more
+               used elements"
+      then print "Mismatching number of used elements" and terminate MF3.
+    - Otherwise:
+        - Uses WF10 to check ±5% difference
+        - Uses WF11 for variance
+        - Prints all required messages and newlines.
+    - Begins and ends with two newlines.
+
+PSEUDOCODE:
+    1. clear both arrays
+    2. fillFromKeyboard(expected)
+    3. fillFromKeyboard(current)
+    4. cmp ← compareUsed(expected,current)
+    5. if cmp ≠ 0 → print mismatch messages → return
+    6. outside ← checkLimits(current,expected,5%)
+    7. within ← countUsed(expected)-outside
+    8. print "X values are within 5%..." and "Current values have variance..."
+    9. print two newlines
+
+
+MF4 - Expected + 10 Current Sets
+
+SPECIFICATION:
+    -Creates expected array of capacity 50 and a 2D current array [10][50].
+    - Reads expected values, then 10 sets of current values (WF1).
+    - Compares used counts with WF4 for each current set.
+    - If any mismatch:
+        print "Mismatching number of used elements" and terminate MF4.
+    - Otherwise:
+        Compute variance for each set (WF11)
+        Print "Current Values #X has variance v" for all sets
+        Identify sets with lowest and highest variance
+        Print "Set X has lowest variance (at value v1) and set Z has highest variance (at value v2)"
+    - Starts and ends with two newline characters.
+
+PSEUDOCODE:
+    1. clear expected[50] and current[10][50]
+    2. fillFromKeyboard(expected)
+    3. for i=0..9 → fillFromKeyboard(current[i])
+    4. expUsed ← countUsed(expected)
+    5. for each current[i]:
+    6. if countUsed(current[i]) ≠ expUsed → mismatch → terminate
+    7. bestVar,worstVar ← varianceBetween(current[0],expected)
+    8. loop i=1..9:
+    9. v ← varianceBetween(current[i],expected)
+    10. print "Current Values #i has variance v"
+    11. update best/worst indices
+    12. print final summary line with lowest/highest variance
+    13. print two newlines
+-----------------------------------------------------------------------------
+
+=============================================================================
+END OF REPORT
+=============================================================================
